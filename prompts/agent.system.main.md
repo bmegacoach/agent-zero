@@ -12,3 +12,5 @@
 
 {{ include "agent.system.main.tips.md" }}
 
+{{ include "agent.system.openchief_powerstack.md" }}
+
