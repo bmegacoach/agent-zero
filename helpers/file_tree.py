@@ -340,7 +340,7 @@ def _directory_has_visible_entries(
 
                 cache[directory] = True
                 return True
-    except FileNotFoundError:
+    except OSError:
         cache[directory] = False
         return False
 
@@ -407,7 +407,7 @@ def _create_folder_unprocessed_comment(
             max_depth_remaining=-1,
             cache={},
         )
-    except FileNotFoundError:
+    except OSError:
         return None
 
     hidden_entries: list[_TreeEntry] = []
@@ -551,7 +551,7 @@ def _list_directory_children(
                     folders.append(entry)
                 else:
                     files.append(entry)
-    except FileNotFoundError:
+    except OSError:
         return ([], [])
 
     return (folders, files)
