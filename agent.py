@@ -501,7 +501,20 @@ class Agent:
                             )
                             self.context.log.log(type="warning", content=warning_msg, id=wmsg.id)
 
+                            # --- repetition hard-stop guard (prevents runaway token burn) ---
+                            _rc = self.loop_data.params_persistent.get("repeat_count", 0) + 1
+                            self.loop_data.params_persistent["repeat_count"] = _rc
+                            if _rc >= 3:
+                                stop_msg = (
+                                    "\u26d4 Repetition loop detected: identical response 3x in a row. "
+                                    "Agent auto-stopped to prevent token burn. Give a different approach or new guidance."
+                                )
+                                self.context.log.log(type="error", content=stop_msg)
+                                PrintStyle(font_color="red", padding=True).print(stop_msg)
+                                return stop_msg
+
                         else:  # otherwise proceed with tool
+                            self.loop_data.params_persistent["repeat_count"] = 0
                             # Append the assistant's response to the history
                             log_item = self.loop_data.params_temporary.get("log_item_generating")
                             self.hist_add_ai_response(agent_response, id=log_item.id if log_item else "")

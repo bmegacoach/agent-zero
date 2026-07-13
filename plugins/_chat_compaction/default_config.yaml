@@ -1,1 +1,9 @@
 use_chat_model: true
+
+# --- Auto-compaction (threshold-triggered) ---
+# When a chat's history grows past auto_compact_ratio * chat model context
+# window, compaction runs automatically at the end of the turn so the next turn
+# starts from a lean summary. Prevents unbounded session growth / repeat loops.
+auto_compact_enabled: true
+auto_compact_ratio: 0.65        # fraction of the chat model ctx_length that triggers compaction
+auto_compact_min_tokens: 20000  # never auto-compact a chat smaller than this

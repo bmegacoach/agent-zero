@@ -189,9 +189,10 @@
 
 /* Inline Confirmation State */
 .confirming {
-  border-color: var(--color-highlight) !important;
-  background-color: var(--color-highlight) !important;
+  border-color: #d93025 !important;
+  background-color: #d93025 !important;
   color: #fff !important;
+  box-shadow: 0 0 0 2px rgba(217,48,37,0.35) !important;
 }
 
 .confirming:hover {

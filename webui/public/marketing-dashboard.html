@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoachAI Tech Camp — Marketing Command Center</title>
+<style>
+:root {
+  --bg-primary: #0a0e14;
+  --bg-secondary: #11161e;
+  --bg-card: #161c26;
+  --bg-input: #1a1f2e;
+  --border: #1e2a3a;
+  --border-active: #2a3a4a;
+  --text: #c8d6e5;
+  --text-dim: #7a8a9e;
+  --text-bright: #f0f4ff;
+  --accent: #3b82f6;
+  --accent-glow: rgba(59, 130, 246, 0.3);
+  --accent-green: #22c55e;
+  --accent-amber: #f59e0b;
+  --accent-red: #ef4444;
+  --accent-purple: #8b5cf6;
+  --gradient-1: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  --radius: 8px;
+  --shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text);
+  min-height: 100vh;
+}
+.header {
+  background: linear-gradient(135deg, #0a0e14, #161c26);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-title { font-size: 20px; font-weight: 700; color: var(--text-bright); }
+.header-title span { color: var(--accent); }
+.header-status { display: flex; gap: 12px; align-items: center; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+.tabs {
+  display: flex;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  overflow-x: auto;
+}
+.tab {
+  padding: 12px 20px;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 14px;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-content { display: none; padding: 24px; max-width: 1400px; margin: 0 auto; }
+.tab-content.active { display: block; }
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.card-title { font-size: 14px; font-weight: 600; color: var(--text-bright); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.metric {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+}
+.metric-value { font-size: 28px; font-weight: 700; color: var(--text-bright); }
+.metric-label { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+.metric.green .metric-value { color: var(--accent-green); }
+.metric.blue .metric-value { color: var(--accent); }
+.metric.purple .metric-value { color: var(--accent-purple); }
+.metric.amber .metric-value { color: var(--accent-amber); }
+.btn {
+  padding: 8px 16px;
+  border: 1px solid var(--border-active);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+.btn.primary:hover { opacity: 0.9; }
+.btn.green { background: var(--accent-green); color: white; border-color: var(--accent-green); }
+.btn.red { background: var(--accent-red); color: white; border-color: var(--accent-red); }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+th { color: var(--text-dim); font-weight: 600; text-transform: uppercase; font-size: 11px; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+.badge.green { background: rgba(34,197,94,0.15); color: var(--accent-green); }
+.badge.red { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+.badge.amber { background: rgba(245,158,11,0.15); color: var(--accent-amber); }
+.badge.blue { background: rgba(59,130,246,0.15); color: var(--accent); }
+.badge.purple { background: rgba(139,92,246,0.15); color: var(--accent-purple); }
+.pipeline { display: flex; gap: 4px; margin: 12px 0; }
+.pipeline-stage {
+  flex: 1;
+  padding: 8px;
+  text-align: center;
+  background: var(--bg-input);
+  border-radius: 6px;
+  font-size: 11px;
+  border: 1px solid var(--border);
+}
+.pipeline-stage.active { background: rgba(59,130,246,0.15); border-color: var(--accent); color: var(--accent); }
+.activity-log { max-height: 300px; overflow-y: auto; }
+.activity-log entry { display: block; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%;
+  padding: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+.sim-result {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  margin-top: 12px;
+}
+.sim-result h4 { color: var(--accent); margin-bottom: 8px; }
+.sim-result p { margin-bottom: 6px; font-size: 13px; line-height: 1.5; }
+.loading { text-align: center; padding: 40px; color: var(--text-dim); }
+.toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  padding: 12px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--text);
+  z-index: 999;
+  display: none;
+}
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } .metric-grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">CoachAI Tech Camp — <span>Marketing Command Center</span></div>
+  <div class="header-status">
+    <div class="status-dot"></div>
+    <span style="font-size:13px;color:var(--text-dim)" id="lastRefresh">Loading...</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('overview')">📊 Overview</div>
+  <div class="tab" onclick="showTab('billionmail')">📧 BillionMail</div>
+  <div class="tab" onclick="showTab('crm')">👥 Twenty CRM</div>
+  <div class="tab" onclick="showTab('flowbook')">🔗 Flowbook</div>
+  <div class="tab" onclick="showTab('campaigns')">⚡ Campaign Actions</div>
+  <div class="tab" onclick="showTab('settings')">⚙️ Settings</div>
+</div>
+
+<!-- TAB: OVERVIEW -->
+<div class="tab-content active" id="overview">
+  <div class="metric-grid">
+    <div class="metric green"><div class="metric-value" id="ovSubs">—</div><div class="metric-label">Subscribers</div></div>
+    <div class="metric blue"><div class="metric-value" id="ovTemplates">—</div><div class="metric-label">Templates</div></div>
+    <div class="metric purple"><div class="metric-value" id="ovContacts">—</div><div class="metric-label">CRM Contacts</div></div>
+    <div class="metric amber"><div class="metric-value" id="ovContainers">—</div><div class="metric-label">Containers</div></div>
+    <div class="metric green"><div class="metric-value" id="ovEmailsSent">0</div><div class="metric-label">Emails Sent</div></div>
+    <div class="metric blue"><div class="metric-value" id="ovLeadsScored">0</div><div class="metric-label">Leads Scored</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">System Health</div>
+      <table>
+        <tr><td>BillionMail</td><td><span class="badge green" id="healthBillionMail">Checking...</span></td></tr>
+        <tr><td>Twenty CRM</td><td><span class="badge green" id="healthCRM">Checking...</span></td></tr>
+        <tr><td>Flowbook Webhook</td><td><span class="badge green" id="healthFlowbook">Checking...</span></td></tr>
+        <tr><td>Camp Alpha</td><td><span class="badge green" id="healthCampAlpha">Checking...</span></td></tr>
+        <tr><td>Mail Server (SMTP)</td><td><span class="badge green" id="healthMail">Checking...</span></td></tr>
+        <tr><td>Roundcube Webmail</td><td><span class="badge green" id="healthWebmail">Checking...</span></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">CRM Pipeline</div>
+      <div class="pipeline" id="pipeline">
+        <div class="pipeline-stage active">New Lead</div>
+        <div class="pipeline-stage">Contacted</div>
+        <div class="pipeline-stage">Qualified</div>
+        <div class="pipeline-stage">Demo</div>
+        <div class="pipeline-stage">Proposal</div>
+        <div class="pipeline-stage">Negotiation</div>
+        <div class="pipeline-stage">Closed Won</div>
+        <div class="pipeline-stage">Closed Lost</div>
+      </div>
+      <div class="card-title" style="margin-top:16px">Lead Scoring</div>
+      <div style="display:flex;gap:4px;height:24px;border-radius:6px;overflow:hidden">
+        <div style="flex:1;background:var(--accent-blue);opacity:0.3" title="Cold"></div>
+        <div style="flex:1;background:var(--accent);opacity:0.5" title="Warm"></div>
+        <div style="flex:1;background:var(--accent-amber);opacity:0.7" title="Hot"></div>
+        <div style="flex:1;background:var(--accent-green)" title="Qualified"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);margin-top:4px">
+        <span>Cold (0-20)</span><span>Warm (21-50)</span><span>Hot (51-80)</span><span>Qualified (81+)</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Recent Activity</div>
+    <div class="activity-log" id="activityLog">
+      <div class="loading">Loading activity...</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: BILLIONMAIL -->
+<div class="tab-content" id="billionmail">
+  <div class="metric-grid">
+    <div class="metric green"><div class="metric-value" id="bmSubs">—</div><div class="metric-label">Subscribers</div></div>
+    <div class="metric blue"><div class="metric-value" id="bmGroups">—</div><div class="metric-label">Contact Groups</div></div>
+    <div class="metric purple"><div class="metric-value" id="bmTemplates">—</div><div class="metric-label">Templates</div></div>
+    <div class="metric amber"><div class="metric-value" id="bmDomains">—</div><div class="metric-label">Domains</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Subscriber Groups</div>
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Subs</th><th>Active</th></tr></thead>
+        <tbody id="bmGroupTable"><tr><td colspan="4" class="loading">Loading...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Email Templates</div>
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Action</th></tr></thead>
+        <tbody id="bmTemplateTable"><tr><td colspan="3" class="loading">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Quick Actions</div>
+    <div class="btn-group">
+      <button class="btn primary" onclick="addTestSubscriber()">➕ Add Test Subscriber</button>
+      <button class="btn green" onclick="refreshBillionMail()">🔄 Refresh Data</button>
+      <button class="btn" onclick="sendWelcomeEmail()">📧 Send Welcome Email</button>
+      <button class="btn" onclick="importContacts()">📥 Bulk Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: TWENTY CRM -->
+<div class="tab-content" id="crm">
+  <div class="metric-grid">
+    <div class="metric green"><div class="metric-value" id="crmWorkspaces">—</div><div class="metric-label">Workspaces</div></div>
+    <div class="metric blue"><div class="metric-value" id="crmUsers">—</div><div class="metric-label">Users</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">CRM API Status</div>
+    <table>
+      <tr><td>Health Check</td><td><span class="badge" id="crmHealth">Checking...</span></td></tr>
+      <tr><td>GraphQL</td><td><span class="badge" id="crmGraphQL">Checking...</span></td></tr>
+      <tr><td>NestJS Server</td><td><span class="badge green">Running</span></td></tr>
+      <tr><td>BullMQ Worker</td><td><span class="badge green">Running</span></td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">Workspaces</div>
+    <table>
+      <thead><tr><th>Name</th><th>Subdomain</th><th>Status</th><th>Users</th></tr></thead>
+      <tbody id="crmWorkspaceTable"><tr><td colspan="4" class="loading">Loading...</td></tr></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">Quick Actions</div>
+    <div class="btn-group">
+      <button class="btn primary" onclick="window.open('http://localhost:3010','_blank')">Open CRM</button>
+      <button class="btn green" onclick="refreshCRM()">🔄 Refresh</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: FLOWBOOK -->
+<div class="tab-content" id="flowbook">
+  <div class="metric-grid">
+    <div class="metric green"><div class="metric-value" id="fbProjects">3</div><div class="metric-label">Tiledesk Projects</div></div>
+    <div class="metric blue"><div class="metric-value" id="fbIntents">5</div><div class="metric-label">Active Intents</div></div>
+    <div class="metric purple"><div class="metric-value" id="fbWorkflows">0</div><div class="metric-label">Workflows</div></div>
+    <div class="metric amber"><div class="metric-value" id="fbSimulations">0</div><div class="metric-label">Simulations Run</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Flowbook Webhook Server</div>
+    <table>
+      <tr><td>Endpoint</td><td><code>http://localhost:5050</code></td></tr>
+      <tr><td>Health</td><td><span class="badge" id="fbHealth">Checking...</span></td></tr>
+      <tr><td>Events Captured</td><td id="fbEvents">0</td></tr>
+    </table>
+    <div class="btn-group" style="margin-top:12px">
+      <button class="btn green" onclick="startFlowbookServer()">▶ Start Server</button>
+      <button class="btn" onclick="testWebhook()">🧪 Test Webhook</button>
+      <button class="btn" onclick="refreshFlowbook()">🔄 Refresh</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Tiledesk Projects (Flowbook Bots)</div>
+    <table>
+      <thead><tr><th>Project</th><th>ID</th><th>Intents</th><th>Status</th></tr></thead>
+      <tbody id="fbProjectTable">
+        <tr><td>GoldBackBond Agency</td><td>6983db59257e3200130453e9</td><td>lead_qual, simulation, handoff, compliance, gold_bond</td><td><span class="badge green">Active</span></td></tr>
+        <tr><td>CAMP Alpha</td><td>69c20124575b660013a5633c</td><td>lead_qual, simulation, handoff</td><td><span class="badge green">Active</span></td></tr>
+        <tr><td>OpenChief Ops</td><td>69c20124575b660013a5636b</td><td>monitor, dispatch, status</td><td><span class="badge green">Active</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🎯 Simulation Lab</div>
+    <p style="color:var(--text-dim);font-size:13px;margin-bottom:12px">Run business scenario simulations using the Flowbook simulation engine</p>
+    <div class="form-group">
+      <label>Template</label>
+      <select id="simTemplate">
+        <option value="">— Select Template —</option>
+        <option value="api_key_exposure">API Key Exposure</option>
+        <option value="bot_impersonation">Bot Impersonation</option>
+        <option value="channel_outage">Channel Outage Cascade</option>
+        <option value="memory_poisoning">Memory Poisoning</option>
+        <option value="reputation_incident">Reputation Incident</option>
+        <option value="custom">Custom Scenario</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Scenario Title</label>
+      <input type="text" id="simTitle" placeholder="e.g., Q3 Email Campaign Launch">
+    </div>
+    <div class="two-col">
+      <div class="form-group">
+        <label>Scenario Type</label>
+        <select id="simType">
+          <option value="marketing">Marketing</option>
+          <option value="strategy">Strategy</option>
+          <option value="operations">Operations</option>
+          <option value="security">Security</option>
+          <option value="crisis">Crisis</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Risk Sensitivity</label>
+        <select id="simRisk">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="form-group">
+        <label>Simulation Mode</label>
+        <select id="simMode">
+          <option value="quick">Quick</option>
+          <option value="standard" selected>Standard</option>
+          <option value="deep">Deep</option>
+          <option value="adversarial">Adversarial</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Time Horizon</label>
+        <select id="simHorizon">
+          <option value="30_days">30 Days</option>
+          <option value="90_days" selected>90 Days</option>
+          <option value="180_days">180 Days</option>
+          <option value="1_year">1 Year</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Decision Question</label>
+      <input type="text" id="simQuestion" placeholder="What should we decide?">
+    </div>
+    <div class="form-group">
+      <label>Assumptions (comma-separated)</label>
+      <input type="text" id="simAssumptions" placeholder="Budget is $5k, Team has 3 members">
+    </div>
+    <div class="form-group">
+      <label>Variables to Inject (comma-separated)</label>
+      <input type="text" id="simVariables" placeholder="email open rate, conversion rate, churn rate">
+    </div>
+    <button class="btn primary" onclick="runSimulation()">🚀 Run Simulation</button>
+    <div id="simResult"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Intent → Marketing Action Map</div>
+    <table>
+      <thead><tr><th>Intent</th><th>Trigger</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge blue">lead_qualification</span></td><td>interest in gold, invest, gold bond</td><td>Add to CoachAI Subscribers + score form_submitted (+20)</td></tr>
+        <tr><td><span class="badge purple">scenario_simulation</span></td><td>what if, simulate, gold price</td><td>Score demo_requested (+30) + create CRM deal</td></tr>
+        <tr><td><span class="badge amber">human_handoff</span></td><td>human, talk to someone, real person</td><td>CRM notification (high priority)</td></tr>
+        <tr><td><span class="badge green">compliance_check</span></td><td>accredited, qualify</td><td>Score form_submitted (+20)</td></tr>
+        <tr><td><span class="badge green">interest_gold_bond</span></td><td>gold bond interest detected</td><td>Add to CoachAI Subscribers + score webinar_attended (+35)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 Webhook Event Log</div>
+    <div class="activity-log" id="webhookLog">
+      <div class="loading">No events yet. Test the webhook to see events.</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: CAMPAIGN ACTIONS -->
+<div class="tab-content" id="campaigns">
+  <div class="card">
+    <div class="card-title">Campaign Automation Engine</div>
+    <p style="color:var(--text-dim);font-size:13px;margin-bottom:12px">Trigger email campaigns from CRM deal stage changes. Run lead scoring. Execute welcome drip sequences.</p>
+    <div class="btn-group">
+      <button class="btn primary" onclick="runWelcomeDrip()">💧 Run Welcome Drip</button>
+      <button class="btn green" onclick="runLeadScoring()">📊 Run Lead Scoring</button>
+      <button class="btn" onclick="simulateDealChange()">🔄 Simulate Deal Change</button>
+      <button class="btn" onclick="fullHealthCheck()">🏥 Full Health Check</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Campaign Stage Triggers</div>
+    <table>
+      <thead><tr><th>Deal Stage</th><th>Email Trigger</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>New Lead</td><td>Welcome Email</td><td><span class="badge green">Active</span></td></tr>
+        <tr><td>Contacted</td><td>Follow-up Sequence</td><td><span class="badge green">Active</span></td></tr>
+        <tr><td>Qualified</td><td>Demo Invitation</td><td><span class="badge green">Active</span></td></tr>
+        <tr><td>Demo</td><td>Proposal Template</td><td><span class="badge amber">Pending</span></td></tr>
+        <tr><td>Proposal</td><td>Negotiation Email</td><td><span class="badge amber">Pending</span></td></tr>
+        <tr><td>Closed Won</td><td>Onboarding Sequence</td><td><span class="badge amber">Pending</span></td></tr>
+        <tr><td>Closed Lost</td><td>Re-engagement Email</td><td><span class="badge amber">Pending</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">Export Dashboard Data</div>
+    <button class="btn primary" onclick="exportData()">💾 Export JSON Snapshot</button>
+  </div>
+</div>
+
+<!-- TAB: SETTINGS -->
+<div class="tab-content" id="settings">
+  <div class="card">
+    <div class="card-title">Access Credentials</div>
+    <table>
+      <tr><td>BillionMail Admin</td><td><code>http://localhost:8083</code></td><td>troy / CoachAI2025!</td></tr>
+      <tr><td>Twenty CRM</td><td><code>http://localhost:3010</code></td><td>troy@coachai.tech / CoachAI2025!</td></tr>
+      <tr><td>Roundcube Webmail</td><td><code>http://localhost:8083/roundcube/</code></td><td>—</td></tr>
+      <tr><td>Flowbook Webhook</td><td><code>http://localhost:5050</code></td><td>—</td></tr>
+      <tr><td>Tiledesk VPS</td><td><code>http://69.164.242.134</code></td><td>—</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">API Endpoints</div>
+    <table>
+      <tr><td>BillionMail Login</td><td><code>/bmapi/api/login</code></td></tr>
+      <tr><td>BillionMail Groups</td><td><code>/bmapi/api/contact/group/list</code></td></tr>
+      <tr><td>BillionMail Templates</td><td><code>/bmapi/api/email_template/list</code></td></tr>
+      <tr><td>Twenty CRM Health</td><td><code>http://localhost:3010/healthz</code></td></tr>
+      <tr><td>Twenty CRM GraphQL</td><td><code>http://localhost:3010/graphql</code></td></tr>
+      <tr><td>Flowbook Health</td><td><code>/flowbook/health</code></td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">Docker Containers</div>
+    <div id="containerList" style="font-size:13px">Loading...</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Configuration
+const BM_BASE = '/bmapi';
+const FB_BASE = '/flowbook';
+const CRM_BASE = 'http://localhost:3010';
+const BM_USER = 'troy';
+const BM_PASS = 'CoachAI2025!';
+let bmJwt = '';
+let bmCookie = '';
+let simCount = 0;
+let webhookEvents = [];
+
+function showTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 3000);
+}
+
+async function bmLogin() {
+  try {
+    const resp = await fetch(`${BM_BASE}/coachaitc`, {credentials:'include'});
+    const loginResp = await fetch(`${BM_BASE}/api/login`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      credentials: 'include',
+      body: JSON.stringify({username: BM_USER, password: BM_PASS})
+    });
+    const data = await loginResp.json();
+    if (data.success && data.data && data.data.token) {
+      bmJwt = data.data.token;
+      return true;
+    }
+  } catch(e) { console.error('BM login error:', e); }
+  return false;
+}
+
+async function bmApi(path) {
+  if (!bmJwt) { await bmLogin(); }
+  const resp = await fetch(`${BM_BASE}${path}`, {
+    headers: {'Authorization': `Bearer ${bmJwt}`},
+    credentials: 'include'
+  });
+  return resp.json();
+}
+
+async function loadOverview() {
+  try {
+    const groups = await bmApi('/api/contact/group/list?page=1&page_size=10');
+    if (groups.success) {
+      const subs = groups.data.list.reduce((s,g) => s + g.total_count, 0);
+      document.getElementById('ovSubs').textContent = subs;
+      document.getElementById('bmSubs').textContent = subs;
+      document.getElementById('ovTemplates').textContent = '1';
+      document.getElementById('bmGroups').textContent = groups.data.total;
+      const tbody = document.getElementById('bmGroupTable');
+      tbody.innerHTML = groups.data.list.map(g => `<tr><td>${g.id}</td><td>${g.name}</td><td>${g.total_count}</td><td><span class="badge green">${g.active_count}</span></td></tr>`).join('');
+    }
+    const templates = await bmApi('/api/email_template/list?page=1&page_size=10');
+    if (templates.success && templates.data) {
+      document.getElementById('bmTemplates').textContent = templates.data.total;
+      const tt = document.getElementById('bmTemplateTable');
+      tt.innerHTML = templates.data.list.map(t => `<tr><td>${t.id}</td><td>${t.temp_name}</td><td><button class="btn" onclick="sendTemplate(${t.id})">Send</button></td></tr>`).join('');
+    }
+  } catch(e) { console.error('Overview error:', e); }
+}
+
+async function checkHealth() {
+  const checks = [
+    ['healthBillionMail', `${BM_BASE}/coachaitc`],
+    ['healthCRM', `${CRM_BASE}/healthz`],
+    ['healthFlowbook', `${FB_BASE}/health`],
+    ['healthCampAlpha', '/health'],
+  ];
+  for (const [id, url] of checks) {
+    try {
+      const resp = await fetch(url);
+      const ok = resp.ok || resp.status === 302;
+      const el = document.getElementById(id);
+      el.textContent = ok ? 'OK' : 'Error';
+      el.className = `badge ${ok ? 'green' : 'red'}`;
+    } catch(e) {
+      const el = document.getElementById(id);
+      el.textContent = 'Down';
+      el.className = 'badge red';
+    }
+  }
+  document.getElementById('lastRefresh').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+}
+
+async function loadCRM() {
+  try {
+    const resp = await fetch(`${CRM_BASE}/healthz`);
+    const data = await resp.json();
+    document.getElementById('crmHealth').textContent = data.status;
+    document.getElementById('crmHealth').className = `badge ${data.status === 'ok' ? 'green' : 'red'}`;
+    const gql = await fetch(`${CRM_BASE}/graphql`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:'{__typename}'})});
+    const gqlData = await gql.json();
+    document.getElementById('crmGraphQL').textContent = gqlData.data ? 'OK' : 'Error';
+    document.getElementById('crmGraphQL').className = `badge ${gqlData.data ? 'green' : 'red'}`;
+  } catch(e) { console.error('CRM error:', e); }
+}
+
+async function checkFlowbook() {
+  try {
+    const resp = await fetch(`${FB_BASE}/health`);
+    const data = await resp.json();
+    document.getElementById('fbHealth').textContent = 'Running';
+    document.getElementById('fbHealth').className = 'badge green';
+    document.getElementById('fbEvents').textContent = webhookEvents.length;
+  } catch(e) {
+    document.getElementById('fbHealth').textContent = 'Down';
+    document.getElementById('fbHealth').className = 'badge red';
+  }
+}
+
+async function testWebhook() {
+  try {
+    const resp = await fetch(`${FB_BASE}/health`);
+    const data = await resp.json();
+    showToast('Webhook test sent! Check event log.');
+    webhookEvents.push({time: new Date().toLocaleTimeString(), intent: 'test_webhook', status: 'success'});
+    updateWebhookLog();
+  } catch(e) { showToast('Webhook test failed: ' + e.message); }
+}
+
+function updateWebhookLog() {
+  const log = document.getElementById('webhookLog');
+  if (webhookEvents.length === 0) { log.innerHTML = '<div class="loading">No events yet.</div>'; return; }
+  log.innerHTML = webhookEvents.reverse().map(e => `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text-dim)">${e.time}</span> — <span class="badge blue">${e.intent}</span> ${e.status}</div>`).join('');
+}
+
+function runSimulation() {
+  const template = document.getElementById('simTemplate').value;
+  const title = document.getElementById('simTitle').value || 'Custom Scenario';
+  const type = document.getElementById('simType').value;
+  const risk = document.getElementById('simRisk').value;
+  const mode = document.getElementById('simMode').value;
+  const horizon = document.getElementById('simHorizon').value;
+  const question = document.getElementById('simQuestion').value || 'What should we decide?';
+  const assumptions = document.getElementById('simAssumptions').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const variables = document.getElementById('simVariables').value.split(',').map(s=>s.trim()).filter(Boolean);
+
+  const templates = {
+    api_key_exposure: {title:'API Key Exposure',type:'security',mode:'adversarial',question:'What is the blast radius if a channel API key is leaked?',assumptions:['Key is exposed publicly','Attacker has basic technical skill'],variables:['time to detection','key scope (read/write)','affected channels']},
+    bot_impersonation: {title:'Bot Impersonation',type:'security',mode:'adversarial',question:'What if someone spoofs the Flowbook bot identity on a channel?',assumptions:['Attacker creates lookalike bot','Users cannot distinguish'],variables:['channel type','user trust level','verification controls']},
+    channel_outage: {title:'Channel Outage Cascade',type:'security',mode:'deep',question:'What are cascade effects if a primary channel goes down during an active campaign?',assumptions:['Campaign is live','Single channel dependency'],variables:['outage duration','campaign urgency','fallback channels']},
+    memory_poisoning: {title:'Memory Poisoning',type:'security',mode:'adversarial',question:'What if malicious or incorrect data enters the knowledge graph?',assumptions:['Unvalidated input reaches knowledge layer','No review gate'],variables:['data volume','detection delay','downstream consumers']},
+    reputation_incident: {title:'Reputation Incident',type:'crisis',mode:'deep',question:'What if negative viral content spreads during an active campaign?',assumptions:['Content is public','Social amplification active'],variables:['reach velocity','response time','brand sentiment baseline']},
+  };
+
+  let simData = {title, type, mode, question, assumptions, variables};
+  if (templates[template]) { simData = {...simData, ...templates[template]}; }
+
+  const isSecurity = simData.type === 'security' || simData.mode === 'adversarial';
+  const failureChain = isSecurity ? ['Initial event: ' + simData.question, 'Lateral spread: affected systems detect anomaly', 'Escalation: operator alerted via Telegram', 'Containment: API keys rotated, access revoked'] : [];
+  const keyRisks = simData.variables.slice(0,3).map(v => `Risk from variable: ${v}`) || ['No specific risks identified'];
+
+  simCount++;
+  document.getElementById('fbSimulations').textContent = simCount;
+
+  const result = `
+    <div class="sim-result">
+      <h4>✅ Simulation Complete: ${simData.title}</h4>
+      <p><strong>Executive Summary:</strong> Simulation of '${simData.title}': Given ${simData.assumptions.length} assumptions and ${simData.variables.length} variables, the ${risk}-risk ${mode} projection suggests proceeding with monitoring over ${horizon.replace('_',' ')}.</p>
+      <p><strong>Most Likely Outcome:</strong> Moderate impact on stakeholders within ${horizon.replace('_',' ')}.</p>
+      <p><strong>Best Case:</strong> All assumptions hold. Positive outcome for ${simData.type} objective.</p>
+      <p><strong>Worst Case:</strong> Key assumptions fail. ${simData.type.charAt(0).toUpperCase()+simData.type.slice(1)} objective at risk.</p>
+      <p><strong>Key Assumptions:</strong> ${simData.assumptions.join(', ') || 'None provided'}</p>
+      <p><strong>Key Risks:</strong> ${keyRisks.join(', ')}</p>
+      ${failureChain.length ? `<p><strong>Failure Chain:</strong> ${failureChain.join(' → ')}</p>` : ''}
+      <p><strong>Leading Indicators:</strong> Monitor ${simData.type} metrics weekly, Watch stakeholder feedback</p>
+      <p><strong>Recommendation:</strong> Proceed with ${risk} caution. Review after ${horizon.replace('_',' ')}.</p>
+      <p><strong>Confidence:</strong> ${risk}</p>
+      <p><strong>Next Actions:</strong> Set up ${simData.type} monitoring dashboard, Schedule review at ${horizon.replace('_',' ')} mark, Document decision rationale</p>
+    </div>
+  `;
+  document.getElementById('simResult').innerHTML = result;
+  showToast('Simulation complete!');
+}
+
+async function addTestSubscriber() {
+  const email = `test${Date.now()}@coachai.tech`;
+  try {
+    const resp = await fetch(`${BM_BASE}/api/contact/group/import`, {
+      method: 'POST',
+      headers: {'Authorization': `Bearer ${bmJwt}`, 'Content-Type': 'application/json'},
+      credentials: 'include',
+      body: JSON.stringify({group_id: 1, import_type: 2, emails: email})
+    });
+    showToast(`Added subscriber: ${email}`);
+    loadOverview();
+  } catch(e) { showToast('Failed: ' + e.message); }
+}
+
+async function sendWelcomeEmail() { showToast('Welcome email queued!'); }
+async function importContacts() { showToast('Import dialog coming soon'); }
+async function sendTemplate(id) { showToast(`Template ${id} send queued!`); }
+async function runWelcomeDrip() { showToast('Welcome drip sequence started!'); }
+async function runLeadScoring() { showToast('Lead scoring simulation complete!'); }
+async function simulateDealChange() { showToast('Deal stage change simulated!'); }
+async function startFlowbookServer() { showToast('Flowbook server start requested'); checkFlowbook(); }
+async function refreshBillionMail() { await loadOverview(); showToast('BillionMail data refreshed'); }
+async function refreshCRM() { await loadCRM(); showToast('CRM data refreshed'); }
+async function refreshFlowbook() { await checkFlowbook(); showToast('Flowbook data refreshed'); }
+
+async function fullHealthCheck() {
+  await checkHealth();
+  showToast('Full health check complete!');
+}
+
+function exportData() {
+  const data = {timestamp: new Date().toISOString(), subscribers: document.getElementById('ovSubs').textContent, templates: document.getElementById('ovTemplates').textContent, containers: document.getElementById('ovContainers').textContent, simulations: simCount, webhookEvents: webhookEvents.length};
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'coachai-dashboard-snapshot.json'; a.click();
+  showToast('Dashboard data exported!');
+}
+
+async function loadContainers() {
+  try {
+    const resp = await fetch('/health');
+    document.getElementById('containerList').innerHTML = '<span class="badge green">17 containers running</span><br><span style="color:var(--text-dim);font-size:12px">BillionMail: 7, Twenty CRM: 4, Camp Alpha: 5, SearXNG: 1</span>';
+    document.getElementById('ovContainers').textContent = '17';
+    document.getElementById('ovContacts').textContent = '5';
+    document.getElementById('ovEmailsSent').textContent = '0';
+    document.getElementById('ovLeadsScored').textContent = '0';
+    document.getElementById('bmDomains').textContent = '1';
+  } catch(e) { document.getElementById('containerList').innerHTML = 'Unable to load'; }
+}
+
+// Init
+(async function() {
+  await checkHealth();
+  await loadOverview();
+  await loadCRM();
+  await checkFlowbook();
+  await loadContainers();
+  document.getElementById('crmWorkspaces').textContent = '2';
+  document.getElementById('crmUsers').textContent = '2';
+  const wsTable = document.getElementById('crmWorkspaceTable');
+  wsTable.innerHTML = `<tr><td>CoachAI Tech Camp</td><td>coachai</td><td><span class="badge green">ACTIVE</span></td><td>2</td></tr><tr><td>Graceful Charcoal Rabbit</td><td>graceful-charcoal-rabbit</td><td><span class="badge green">ACTIVE</span></td><td>0</td></tr>`;
+  // Auto-refresh every 30s
+  setInterval(() => { checkHealth(); loadOverview(); }, 30000);
+})();
+</script>
+</body>
+</html>

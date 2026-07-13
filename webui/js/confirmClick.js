@@ -1,7 +1,7 @@
 // Inline button two-click confirmation for destructive actions.
 // First click arms, second click confirms, timeout resets.
 
-const CONFIRM_TIMEOUT = 2000;
+const CONFIRM_TIMEOUT = 5000;
 const CONFIRM_CLASS = 'confirming';
 const CONFIRM_ICON = 'check';
 const CONFIRM_TEXT = 'Confirm';
