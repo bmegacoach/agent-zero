@@ -429,6 +429,9 @@ def _load_sensitive_settings(settings: Settings):
     settings["auth_password"] = dotenv.get_dotenv_value(dotenv.KEY_AUTH_PASSWORD) or ""
     settings["rfc_password"] = dotenv.get_dotenv_value(dotenv.KEY_RFC_PASSWORD) or ""
     settings["root_password"] = dotenv.get_dotenv_value(dotenv.KEY_ROOT_PASSWORD) or ""
+    settings["mcp_server_token"] = dotenv.get_dotenv_value(
+        dotenv.KEY_MCP_SERVER_TOKEN
+    ) or ""
 
     # load secrets raw content
     secrets_manager = get_default_secrets_manager()
@@ -471,6 +474,9 @@ def _write_sensitive_settings(settings: Settings):
             dotenv.save_dotenv_value(f"API_KEY_{key.upper()}", val)
 
     dotenv.save_dotenv_value(dotenv.KEY_AUTH_LOGIN, settings["auth_login"])
+    dotenv.save_dotenv_value(
+        dotenv.KEY_MCP_SERVER_TOKEN, settings["mcp_server_token"]
+    )
     if settings["auth_password"] != PASSWORD_PLACEHOLDER:
         dotenv.save_dotenv_value(dotenv.KEY_AUTH_PASSWORD, settings["auth_password"])
     if settings["rfc_password"] != PASSWORD_PLACEHOLDER:
