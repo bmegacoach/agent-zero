@@ -43,16 +43,48 @@ class CleanupExpiredApiChats(Extension):
                 continue
 
             try:
+                # ARCHIVE BEFORE DELETING. This used to call remove_chat() straight
+                # away, which permanently destroyed real work whenever a chat picked
+                # up a lifetime (every /api/message chat used to default to 24h).
+                # Cleanup still clears the active list - it just stops being lossy.
+                _archive_chat_dir(context.id)
                 context.reset()
                 AgentContext.remove(context.id)
                 persist_chat.remove_chat(context.id)
                 removed += 1
-                PrintStyle().print(f"Cleaned up expired API chat: {context.id}")
+                PrintStyle().print(f"Archived + cleaned up expired API chat: {context.id}")
             except Exception as e:
                 PrintStyle.error(f"Failed to cleanup expired API chat {context.id}: {e}")
 
         if removed:
             mark_dirty_all(reason="job_loop.CleanupExpiredApiChats")
+
+
+def _archive_chat_dir(ctxid: str) -> None:
+    """Copy usr/chats/<ctxid> to usr/chats_archive/<ctxid>-expired-<stamp>.
+
+    Best-effort: a failure here must never stop the cleanup itself.
+    """
+    import os
+    import shutil
+
+    try:
+        from python.helpers import files  # type: ignore
+        base = files.get_abs_path("usr")
+    except Exception:
+        base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "usr")
+        base = os.path.abspath(base)
+
+    src = os.path.join(base, "chats", ctxid)
+    if not os.path.isdir(src):
+        return
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    dest = os.path.join(base, "chats_archive", f"{ctxid}-expired-{stamp}")
+    try:
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        shutil.copytree(src, dest)
+    except Exception as e:
+        PrintStyle.error(f"Could not archive chat {ctxid} before cleanup: {e}")
 
 
 def _as_utc(value: datetime | None) -> datetime:

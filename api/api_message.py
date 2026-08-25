@@ -29,19 +29,25 @@ class ApiMessage(ApiHandler):
         context_id = input.get("context_id", "")
         message = input.get("message", "")
         attachments = input.get("attachments", [])
-        lifetime_hours = input.get("lifetime_hours", 24)  # Default 24 hours
+        # Default is NO expiry. This used to default to 24 hours, which silently
+        # deleted every chat created through this endpoint (the fleet's main
+        # dispatch path) 24h after its last message - losing real work.
+        # Callers that genuinely want ephemeral chats must now opt in explicitly.
+        lifetime_hours = input.get("lifetime_hours", None)
         project_name = input.get("project_name", None)
         agent_profile = input.get("agent_profile", None)
-        try:
-            lifetime_hours = float(lifetime_hours)
+        if lifetime_hours is not None:
+            try:
+                lifetime_hours = float(lifetime_hours)
+            except (TypeError, ValueError):
+                return Response(
+                    '{"error": "lifetime_hours must be a number"}',
+                    status=400,
+                    mimetype="application/json",
+                )
+            # Non-positive means "never expire" rather than an error.
             if lifetime_hours <= 0:
-                raise ValueError("lifetime_hours must be greater than 0")
-        except (TypeError, ValueError):
-            return Response(
-                '{"error": "lifetime_hours must be a positive number"}',
-                status=400,
-                mimetype="application/json",
-            )
+                lifetime_hours = None
         
         # Set an agent if profile provided
         override_settings = {}
@@ -122,7 +128,10 @@ class ApiMessage(ApiHandler):
                     return Response(f'{{"error": "Failed to activate project: {str(e)}"}}', status=400, mimetype="application/json")
 
         # Persist API chat lifetime in context data so cleanup survives restarts.
-        context.set_data("lifetime_hours", lifetime_hours)
+        # Only set the key when a lifetime was explicitly requested - the cleanup
+        # extension skips contexts with no lifetime_hours, so absence == keep forever.
+        if lifetime_hours is not None:
+            context.set_data("lifetime_hours", lifetime_hours)
         context.last_message = datetime.now(timezone.utc)
 
         # Process message

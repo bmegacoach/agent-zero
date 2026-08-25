@@ -487,6 +487,30 @@ class Agent:
 
                         await self.handle_intervention(agent_response)
 
+                        # --- windowed near-identical loop guard (v3) ---
+                        # The exact-consecutive check below only stops A,A,A loops.
+                        # This catches alternating / whitespace / counter-only variant
+                        # loops (A,B,A,B...) that were still burning tokens on bloated
+                        # chats: same normalized response >=3x within the last 6 turns = stop.
+                        import re as _re_lg, hashlib as _hl_lg
+                        _lg_norm = _re_lg.sub(r"\s+", " ", (agent_response or "")).strip().lower()
+                        _lg_norm = _re_lg.sub(r"\d+", "#", _lg_norm)
+                        if _lg_norm:
+                            _lg_h = _hl_lg.md5(_lg_norm.encode()).hexdigest()
+                            _lg_win = self.loop_data.params_persistent.get("resp_window", [])
+                            _lg_win.append(_lg_h)
+                            _lg_win = _lg_win[-6:]
+                            self.loop_data.params_persistent["resp_window"] = _lg_win
+                            if _lg_win.count(_lg_h) >= 3:
+                                _lg_stop = (
+                                    "\u26d4 Repetition loop detected: near-identical response 3x within 6 turns "
+                                    "(alternating/variant loop). Agent auto-stopped to prevent token burn. "
+                                    "Give a different approach or new guidance."
+                                )
+                                self.context.log.log(type="error", content=_lg_stop)
+                                PrintStyle(font_color="red", padding=True).print(_lg_stop)
+                                return _lg_stop
+
                         if (
                             self.loop_data.last_response == agent_response
                         ):  # if assistant_response is the same as last message in history, let him know
