@@ -1,0 +1,54 @@
+{
+  "name": "private-llm-trainer-qlora",
+  "version": "1.0.0",
+  "description": "Reproducible QLoRA fine-tuning recipe for coachai and private-llm-trainer clients",
+  "base_model": "unsloth/Qwen3.6-27B",
+  "fallback_model": "unsloth/Qwen3.5-9B",
+  "method": "qlora",
+  "lora_config": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj", "k_proj", "v_proj", "o_proj",
+      "gate_proj", "up_proj", "down_proj"
+    ],
+    "bias": "none",
+    "task_type": "CAUSAL_LM"
+  },
+  "training": {
+    "per_device_train_batch_size": 2,
+    "gradient_accumulation_steps": 4,
+    "effective_batch_size": 8,
+    "num_train_epochs": 3,
+    "learning_rate": 2e-4,
+    "lr_scheduler_type": "cosine",
+    "warmup_steps": 50,
+    "max_seq_length": 2048,
+    "weight_decay": 0.01,
+    "optim": "adamw_8bit",
+    "seed": 42,
+    "logging_steps": 10,
+    "save_steps": 100,
+    "bf16": "auto",
+    "tf32": "auto"
+  },
+  "dataset": {
+    "format": "jsonl",
+    "fields": ["text"],
+    "prompt_template": "chatml",
+    "min_records": 500,
+    "target_records": 5000,
+    "train_split": 0.9
+  },
+  "export": {
+    "format": "gguf",
+    "quantization": ["Q4_K_M", "Q5_K_M", "Q8_0"],
+    "default_quantization": "Q4_K_M"
+  },
+  "hardware_requirements": {
+    "gpu_vram_required_27b": 32,
+    "gpu_vram_required_9b": 24,
+    "ram_min": 32
+  }
+}

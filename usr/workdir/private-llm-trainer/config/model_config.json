@@ -1,0 +1,74 @@
+{
+  "base_models": {
+    "primary": {
+      "name": "unsloth/Qwen3.6-27B",
+      "type": "safetensors",
+      "size_gb": 51,
+      "vram_required": 32,
+      "context_length": 32768,
+      "architecture": "qwen2",
+      "tier": "professional",
+      "recommended_for": ["large_enterprise", "complex_domains", "high_accuracy"]
+    },
+    "fallback": {
+      "name": "unsloth/Qwen3.5-9B",
+      "type": "safetensors",
+      "size_gb": 18,
+      "vram_required": 24,
+      "context_length": 32768,
+      "architecture": "qwen2",
+      "tier": "starter",
+      "recommended_for": ["small_business", "standard_domains", "budget_constrained"]
+    },
+    "sophisticated_deepseek": {
+      "name": "deepseek-ai/DeepSeek-V4",
+      "type": "safetensors",
+      "size_gb": 74,
+      "vram_required": 48,
+      "context_length": 131072,
+      "architecture": "deepseek",
+      "tier": "enterprise",
+      "recommended_for": ["advanced_reasoning", "long_context", "financial_analysis", "legal_tech", "research"]
+    },
+    "sophisticated_kimi_k27": {
+      "name": "moonshotai/Kimi-K2.7",
+      "type": "safetensors",
+      "size_gb": 62,
+      "vram_required": 48,
+      "context_length": 131072,
+      "architecture": "moonshot",
+      "tier": "enterprise",
+      "recommended_for": ["advanced_reasoning", "code_generation", "agentic_workflows", "multi_step_tasks"]
+    },
+    "sophisticated_kimi_k3": {
+      "name": "moonshotai/Kimi-K3",
+      "type": "safetensors",
+      "size_gb": 80,
+      "vram_required": 80,
+      "context_length": 262144,
+      "architecture": "moonshot",
+      "tier": "enterprise",
+      "recommended_for": ["ultra_long_context", "enterprise_knowledge_base", "document_analysis", "complex_agent_systems"]
+    }
+  },
+  "chat_template": "chatml",
+  "stop_tokens": ["<|im_end|>", "<|endoftext|>"],
+  "deployment": {
+    "target": "ollama",
+    "default_port": 11434,
+    "api_format": "openai_compatible",
+    "modelfile_params": {
+      "temperature": 0.7,
+      "num_ctx": 2048,
+      "top_p": 0.9,
+      "repeat_penalty": 1.1
+    }
+  },
+  "evaluation": {
+    "min_improvement_pct": 15,
+    "max_hallucination_rate": 10,
+    "min_tone_compliance_pct": 80,
+    "test_set_size": 50,
+    "metrics": ["bleu", "rouge_l", "semantic_similarity"]
+  }
+}

@@ -1,0 +1,110 @@
+# OpenChief Private LLM Trainer Hand
+# ============================================================
+# Provides private, on-premises LLM fine-tuning as a service.
+# Wraps the QLoRA + Unsloth + Ollama pipeline with brand-specific
+# configuration, dataset generation, and deployment automation.
+
+[hand]
+name = "private-llm-trainer"
+version = "1.1.0"
+author = "OpenChief"
+description = "Private LLM fine-tuning service for businesses. Generates domain-specific QA datasets from proprietary documents, fine-tunes open-weight models via QLoRA, and deploys via Ollama with zero data leakage."
+
+[hand.capabilities]
+data_gathering = true
+dataset_generation = true
+dataset_validation = true
+model_training = true
+model_evaluation = true
+model_export = true
+deployment = true
+
+[hand.pipeline]
+stages = [
+  "gather",
+  "generate",
+  "validate",
+  "prepare",
+  "train",
+  "evaluate",
+  "export",
+  "deploy"
+]
+
+[hand.requirements]
+python = ">=3.10"
+gpu_vram_min = 24  # GB, for QLoRA on 9B models
+gpu_vram_recommended = 32  # GB, for 27B models
+gpu_vram_enterprise = 80  # GB, for Kimi K3 / DeepSeek V4
+ram_min = 32  # GB
+disk_min = 100  # GB for model + datasets
+
+[hand.models]
+# Available base models — selected per client's complexity and budget
+description = "All models fine-tuned via QLoRA and exported to GGUF for Ollama deployment"
+
+[hand.models.starter]
+name = "Qwen 3.5-9B"
+vram = "24 GB"
+context = "32K tokens"
+best_for = "Small businesses, focused domains, budget-constrained builds"
+
+[hand.models.professional]
+name = "Qwen 3.6-27B"
+vram = "32 GB"
+context = "32K tokens"
+best_for = "General enterprise use, complex multi-topic knowledge bases"
+
+[hand.models.enterprise_deepseek]
+name = "DeepSeek V4"
+vram = "48 GB"
+context = "131K tokens"
+best_for = "Advanced reasoning, legal tech, financial analysis, research"
+
+[hand.models.enterprise_kimi_k27]
+name = "Kimi K2.7"
+vram = "48 GB"
+context = "131K tokens"
+best_for = "Code generation, agentic workflows, multi-step task automation"
+
+[hand.models.enterprise_kimi_k3]
+name = "Kimi K3"
+vram = "80 GB"
+context = "262K tokens"
+best_for = "Ultra-long context, enterprise knowledge bases, document analysis"
+
+[hand.tools]
+teacher_model_default = "deepseek/deepseek-v4-pro"
+teacher_model_alt = "qwen/qwen3-8b-max"
+export_format = "gguf"
+deploy_target = "ollama"
+
+[hand.integrations]
+openrouter = "required"
+unsloth = "required"
+ollama = "required"
+supabase = "optional"
+telegram = "optional"
+
+[hand.pricing]
+currency = "USD"
+consulting_rate_hourly = 500
+consulting_minimum_hours = 2
+
+[hand.pricing.tiers]
+starter = 5000
+professional = 10000
+enterprise = 15000
+
+[hand.pricing.recurring]
+retraining = "$1,000–$3,000"
+quarterly_refresh = "$750/month"
+hosting_management = "$500–$1,000/month"
+
+[hand.pricing.addons]
+deepseek_v4_upgrade = 5000
+kimi_k27_upgrade = 4000
+kimi_k3_upgrade = 8000
+custom_chat_ui = 2000
+voice_interface = 2500
+white_label = 3000

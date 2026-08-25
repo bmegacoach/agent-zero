@@ -1,0 +1,43 @@
+# Brand Configuration Template
+# ============================================================
+# Copy this file to {client}.brand.toml and fill in client details.
+# This config drives dataset generation tone, vocabulary, and domain focus.
+
+[brand]
+name = ""                    # Client brand name, e.g. "CoachAI"
+client_id = ""              # Short slug, e.g. "coachai" (used in file paths)
+description = ""           # 1-2 sentence business description
+
+tone = "professional"       # professional | casual | expert | friendly | authoritative
+voice = "knowledgeable advisor"  # How the model should sound
+
+[brand.domain]
+industry = ""              # e.g. "education", "real estate", "legal"
+expertise_level = "intermediate"  # beginner | intermediate | expert
+
+topics = []                # Key topics, e.g. ["development fund", "tech camps", "defi"]
+
+[brand.vocabulary]
+# Domain-specific terms and definitions to include in training data
+glossary = []              # e.g. [{ term = "CAMP", definition = "Community Asset Management Protocol" }]
+
+[brand.restricted_topics]
+# Topics the model must NOT discuss (compliance filter)
+exclude = []               # e.g. ["legal advice", "financial guarantees", "medical diagnosis"]
+
+[brand.response_rules]
+max_response_length = 500  # tokens
+always_cite_source = false  # Whether to reference source documents
+
+[brand.training]
+teacher_model = "deepseek/deepseek-v4-pro"  # OpenRouter model for dataset generation
+base_model = "unsloth/Qwen3.6-27B"           # Base model for fine-tuning
+base_model_fallback = "unsloth/Qwen3.5-9B"    # Fallback if VRAM insufficient
+target_qa_pairs = 5000     # Target number of QA pairs to generate
+min_qa_pairs = 500         # Minimum viable dataset size
+
+[brand.deployment]
+ollama_model_name = ""    # e.g. "coachai-llm"
+api_port = 11434           # Ollama default port
+temperature = 0.7
+num_ctx = 2048

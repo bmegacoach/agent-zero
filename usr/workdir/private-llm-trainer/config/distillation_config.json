@@ -1,0 +1,35 @@
+{
+  "provider": "openrouter",
+  "endpoint": "https://openrouter.ai/api/v1",
+  "api_key_env": "OPENROUTER_API_KEY",
+  "teacher_model": "deepseek/deepseek-v4-pro",
+  "fallback_model": "qwen/qwen3-8b-max",
+  "generation": {
+    "records_per_document": 5,
+    "chunk_size": 4000,
+    "chunk_overlap": 200,
+    "temperature": 0.7,
+    "max_tokens": 2000,
+    "response_format": "json_object",
+    "batch_delay_seconds": 1.0,
+    "max_retries": 3,
+    "retry_backoff_seconds": 5
+  },
+  "prompt_template": {
+    "system": "You are a domain expert creating training data for a specialized LLM. Generate diverse, high-quality question-answer pairs from the provided document. Follow the brand tone and vocabulary. Return JSON with 'instruction', 'input', and 'output' fields.",
+    "user": "Brand: {brand_name}\nTone: {tone}\nDomain: {industry}\nTopics: {topics}\nRestricted: {restricted_topics}\n\nDocument excerpt:\n---\n{document_chunk}\n---\n\nGenerate {num_pairs} QA pairs. Return JSON array."
+  },
+  "output": {
+    "format": "jsonl",
+    "fields": ["instruction", "input", "output"],
+    "instruction_min_chars": 10,
+    "instruction_max_chars": 500,
+    "output_min_chars": 10,
+    "output_max_chars": 2000
+  },
+  "cost_estimate": {
+    "per_1k_pairs_usd": 5.0,
+    "target_pairs": 5000,
+    "estimated_cost_usd": 25.0
+  }
+}

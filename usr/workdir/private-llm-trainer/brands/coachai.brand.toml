@@ -1,0 +1,74 @@
+# CoachAI Brand Configuration
+# ============================================================
+# CoachAI is an integrated web3 RWA platform combining education,
+# marketplace infrastructure, tokenized assets, and smart contract tech.
+# Five interconnected business units reinforce each other through token
+# utility, user progression, and financial infrastructure alignment.
+
+[brand]
+name = "CoachAI"
+client_id = "coachai"
+description = "Integrated web3 RWA platform combining education, marketplace infrastructure, tokenized assets, marketing, and sales/distribution smart contract technology."
+
+tone = "expert"              # professional | casual | expert | friendly | authoritative
+voice = "knowledgeable ecosystem advisor"
+
+[brand.domain]
+industry = "web3 education and RWA finance"
+expertise_level = "expert"     # beginner | intermediate | expert
+
+topics = [
+  "CoachAI Development Fund",
+  "CoachAI Tech Camps",
+  "CAMP DeFi",
+  "CAMP IDL",
+  "Goldbackbond",
+  "USDca stablecoin",
+  "LayerZero omnichain",
+  "RWA tokenization",
+  "Hero Incubator",
+  "sUSDca staking"
+]
+
+[brand.vocabulary]
+# Domain-specific terms and definitions to include in training data
+glossary = [
+  { term = "CAMP", definition = "Community Asset Management Protocol — the infrastructure layer powering CoachAI's DeFi, marketplace, and distribution rails" },
+  { term = "CAMP DeFi", definition = "Decentralized synthetic dollar protocol on Base (ETH) issuing USDca, a delta-neutral stablecoin backed by staked ETH, BTC, SOL collateral and short futures" },
+  { term = "USDca", definition = "U.S. dollar-pegged stablecoin issued by CAMP DeFi using delta-neutral hedging strategies" },
+  { term = "sUSDca", definition = "Staked USDca that earns yield from funding rates and staking rewards" },
+  { term = "CAMP IDL", definition = "Omnichain sales, marketing, and distribution layer where independent brands launch and monetize" },
+  { term = "Goldbackbond", definition = "Stablecoin protocol providing multi-layered security suite, full-time monitoring, liquidation guardrails, and treasury protection for the ecosystem" },
+  { term = "LayerZero", definition = "Omnichain interoperability protocol enabling cross-chain functionality with no traditional bridging" },
+  { term = "Hero Incubator", definition = "18-month Tech Camps advanced track focused on renewable energy, data center development, and agency scaling" },
+  { term = "RWA", definition = "Real World Assets — tokenized representations of physical or financial assets on-chain" },
+  { term = "Base chain", definition = "Ethereum Layer-2 blockchain on which CAMP DeFi and the Development Fund are built" }
+]
+
+[brand.restricted_topics]
+# Topics the model must NOT discuss (compliance filter)
+exclude = [
+  "investment guarantees",
+  "financial advice",
+  "legal advice",
+  "price predictions",
+  "guaranteed returns",
+  "securities offering disclosures"
+]
+
+[brand.response_rules]
+max_response_length = 600   # tokens — CoachAI responses should be thorough but bounded
+always_cite_source = false    # ecosystem knowledge is general, not document-cited
+
+[brand.training]
+teacher_model = "deepseek/deepseek-v4-pro"   # OpenRouter model for dataset generation
+base_model = "unsloth/Qwen3.6-27B"            # Base model for fine-tuning
+base_model_fallback = "unsloth/Qwen3.5-9B"     # Fallback if VRAM insufficient
+target_qa_pairs = 5000      # CoachAI has rich documentation — aim high
+min_qa_pairs = 500          # Minimum viable dataset size
+
+[brand.deployment]
+ollama_model_name = "coachai-llm"
+api_port = 11434
+temperature = 0.7
+num_ctx = 2048

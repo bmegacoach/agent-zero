@@ -1,0 +1,40 @@
+{
+  "method": "qlora",
+  "base_model": "unsloth/Qwen3.6-27B",
+  "base_model_fallback": "unsloth/Qwen3.5-9B",
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj", "k_proj", "v_proj", "o_proj",
+      "gate_proj", "up_proj", "down_proj"
+    ]
+  },
+  "training": {
+    "epochs": 3,
+    "batch_size": 2,
+    "gradient_accumulation_steps": 4,
+    "learning_rate": 2e-4,
+    "lr_scheduler": "cosine",
+    "warmup_steps": 50,
+    "min_steps": 500,
+    "max_seq_length": 2048,
+    "weight_decay": 0.01,
+    "optim": "adamw_8bit",
+    "seed": 42,
+    "save_steps": 100,
+    "logging_steps": 10
+  },
+  "hardware": {
+    "vram_required_27b": 32,
+    "vram_required_9b": 24,
+    "ram_min": 32,
+    "disk_min": 100
+  },
+  "export": {
+    "format": "gguf",
+    "quantization": ["Q4_K_M", "Q5_K_M", "Q8_0"],
+    "default_quantization": "Q4_K_M"
+  }
+}
