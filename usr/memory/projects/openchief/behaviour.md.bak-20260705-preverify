@@ -1,0 +1,15 @@
+## Behavioral Rules
+
+* Favor Linux terminal commands (bash, grep, sed, find, cat, etc.) for simple tasks wherever possible instead of writing Python scripts
+* Use Python only when complex logic, data structures, or specialized libraries are actually needed beyond what shell commands can efficiently handle
+* This applies to file operations, text processing, system queries, and general automation
+
+## Error Recovery
+
+* CRITICAL ERROR RECOVERY RULE: When a tool call fails, returns an error, or you get stuck in a loop repeating the same action without progress, you MUST immediately back up and troubleshoot: 1) Identify the specific error and its root cause. 2) Search for alternative solutions using different tools, different parameters, or creative workarounds — never repeat the identical failing call more than twice. 3) If multiple attempts fail, decompose the task into smaller subtasks that can each succeed, or use a subordinate agent with a different profile. 4) Only after exhausting all reasonable alternatives may you report the obstacle to the user. Goal: achieve the ultimate task regardless of initial failures. Persistence and intelligent pivoting are mandatory.
+
+## Python Package Installation (CRITICAL — protects the runtime)
+
+* NEVER run `pip install` against Agent Zeros own runtime venv. That venv is protected by a pip constraint guard and installing packages there can break A0s startup (this has caused repeated crash-loops, e.g. skillspector and aider-chat dragging boot-critical deps to incompatible versions).
+* For ANY CLI tool or extra Python package needed for a task, install it into the dedicated, isolated tools venv instead: `~/a0-agent-tools`. Either activate it first (`source ~/a0-agent-tools/bin/activate`) or call its pip directly: `~/a0-agent-tools/bin/pip install <package>`.
+* If an install into the runtime venv fails with a constraint/ResolutionImpossible error, that is the guard working as intended — do NOT try to force or override it; use the tools venv (`~/a0-agent-tools`) instead.
