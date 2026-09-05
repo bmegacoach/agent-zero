@@ -200,6 +200,16 @@ const model = {
     this.removeFromToastStack(toastId, true);
   },
 
+  async dismissToastAndReload(toastId) {
+    const toast = this.toastStack.find((item) => item.toastId === toastId);
+    if (!toast?.id) return;
+
+    const response = await API.callJsonApi("notifications_mark_read", {
+      notification_ids: [toast.id],
+    });
+    if (response?.success) window.location.reload();
+  },
+
   async afterToastRemoved(toast, removedByUser = false) {
     // if the toast is closed by the user OR timed out with normal priority, mark it as read
     if (removedByUser || toast.priority <= NotificationPriority.NORMAL) {
@@ -441,7 +451,7 @@ const model = {
       progress: "hourglass_empty",
     };
     const iconName = icons[type] || "info";
-    return `<span class="material-symbols-outlined">${iconName}</span>`;
+    return `<x-icon name="${iconName}"></x-icon>`;
   },
 
   // Create notification via backend (will appear via polling)

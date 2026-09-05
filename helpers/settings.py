@@ -1,4 +1,6 @@
 import base64
+from contextvars import ContextVar, Token
+from copy import deepcopy
 import hashlib
 import json
 import os
@@ -56,8 +58,10 @@ class Settings(TypedDict):
 
     agent_profile: str
     agent_knowledge_subdir: str
+    max_consecutive_unusable_responses: int
     timezone: str
     time_format: str
+    ui_control_visibility: dict[str, dict[str, bool]]
 
     workdir_path: str
     workdir_show: bool
@@ -66,6 +70,7 @@ class Settings(TypedDict):
     workdir_max_folders: int
     workdir_max_lines: int
     workdir_gitignore: str
+    file_browser_remember_last_directory: bool
 
     api_keys: dict[str, str]
 
@@ -162,10 +167,20 @@ API_KEY_PLACEHOLDER = "************"
 TIMEZONE_AUTO = "auto"
 TIME_FORMAT_12H = "12h"
 TIME_FORMAT_24H = "24h"
+UI_CONTROL_VISIBILITY_DEFAULTS = {
+    "projectSelector": {"mobile": True, "desktop": True},
+    "time": {"mobile": False, "desktop": True},
+    "connectionStatus": {"mobile": True, "desktop": True},
+    "contextWindowUsage": {"mobile": True, "desktop": True},
+    "rightCanvasRail": {"mobile": True, "desktop": True},
+}
 
 SETTINGS_FILE = files.get_abs_path("usr/settings.json")
 _settings: Settings | None = None
 _runtime_settings_snapshot: Settings | None = None
+_prompt_settings_snapshot: ContextVar[Settings | None] = ContextVar(
+    "prompt_settings_snapshot", default=None
+)
 
 OptionT = TypeVar("OptionT", bound=FieldOption)
 
@@ -208,6 +223,22 @@ def _normalize_time_format(value: Any, default: str = TIME_FORMAT_12H) -> str:
     return default if default in {TIME_FORMAT_12H, TIME_FORMAT_24H} else TIME_FORMAT_12H
 
 
+def _normalize_ui_control_visibility(value: Any) -> dict[str, dict[str, bool]]:
+    submitted = value if isinstance(value, dict) else {}
+    normalized = {}
+    for control, devices in UI_CONTROL_VISIBILITY_DEFAULTS.items():
+        submitted_devices = submitted.get(control, {})
+        if not isinstance(submitted_devices, dict):
+            submitted_devices = {}
+        normalized[control] = {
+            device: submitted_devices.get(device)
+            if isinstance(submitted_devices.get(device), bool)
+            else default
+            for device, default in devices.items()
+        }
+    return normalized
+
+
 def _resolve_runtime_timezone(setting_value: str, browser_timezone: str | None = None) -> str:
     if setting_value == TIMEZONE_AUTO:
         candidate = str(browser_timezone or "").strip()
@@ -233,9 +264,13 @@ def convert_out(settings: Settings) -> SettingsOutput:
             chat_providers=get_providers("chat"),
             embedding_providers=get_providers("embedding"),
             is_dockerized=runtime.is_dockerized(),
-            agent_subdirs=[{"value": item["key"], "label": item["label"]}
-                for item in subagents.get_all_agents_list()
-                if item["key"] != "_example"],
+            agent_subdirs=[
+                {"value": key, "label": item.title or key}
+                for key, item in sorted(
+                    subagents.get_available_agents_dict(None).items()
+                )
+                if key != "default"
+            ],
             knowledge_subdirs=[{"value": subdir, "label": subdir}
                 for subdir in files.get_subdirectories("knowledge", exclude="default")],
             timezones=_timezone_options(),
@@ -259,7 +294,14 @@ def convert_out(settings: Settings) -> SettingsOutput:
         ),
     }
 
-    additional["agent_subdirs"] = _ensure_option_present(additional.get("agent_subdirs"), current.get("agent_profile"))
+    current_profile = current.get("agent_profile")
+    if current_profile and current_profile != "default" and not any(
+        option["value"] == current_profile
+        for option in additional["agent_subdirs"]
+    ):
+        additional["agent_subdirs"].append(
+            {"value": current_profile, "label": f"{current_profile} (unavailable)"}
+        )
     additional["knowledge_subdirs"] = _ensure_option_present(additional.get("knowledge_subdirs"), current.get("agent_knowledge_subdir"))
     if current.get("timezone") != TIMEZONE_AUTO:
         additional["timezones"] = _ensure_option_present(additional.get("timezones"), current.get("timezone"))
@@ -339,10 +381,27 @@ def get_settings() -> Settings:
     return norm
 
 
+def get_settings_for_prompt() -> Settings:
+    if (snapshot := _prompt_settings_snapshot.get()) is not None:
+        return deepcopy(snapshot)
+    return get_settings()
+
+
+def begin_prompt_settings_snapshot() -> Token:
+    return _prompt_settings_snapshot.set(get_settings())
+
+
+def end_prompt_settings_snapshot(token: Token) -> None:
+    _prompt_settings_snapshot.reset(token)
+
+
 def reload_settings() -> Settings:
     global _settings
     _settings = None
-    return get_settings()
+    current = get_settings()
+    if _prompt_settings_snapshot.get() is not None:
+        _prompt_settings_snapshot.set(deepcopy(current))
+    return current
 
 
 def set_runtime_settings_snapshot(settings: Settings) -> None:
@@ -398,10 +457,17 @@ def normalize_settings(settings: Settings) -> Settings:
             except (ValueError, TypeError):
                 copy[key] = value  # make default instead
 
+    if copy["agent_profile"] == "default":
+        copy["agent_profile"] = "agent0"
+
     # mcp server token is set automatically
     copy["mcp_server_token"] = create_auth_token()
+    copy["max_consecutive_unusable_responses"] = max(
+        1, copy["max_consecutive_unusable_responses"]
+    )
     copy["timezone"] = _normalize_timezone_setting(copy.get("timezone"), default["timezone"])
     copy["time_format"] = _normalize_time_format(copy.get("time_format"), default["time_format"])
+    copy["ui_control_visibility"] = _normalize_ui_control_visibility(copy.get("ui_control_visibility"))
 
     return copy
 
@@ -503,8 +569,14 @@ def get_default_settings() -> Settings:
         root_password="",
         agent_profile=get_default_value("agent_profile", "agent0"),
         agent_knowledge_subdir=get_default_value("agent_knowledge_subdir", "custom"),
+        max_consecutive_unusable_responses=get_default_value(
+            "max_consecutive_unusable_responses", 5
+        ),
         timezone=_normalize_timezone_setting(get_default_value("timezone", TIMEZONE_AUTO)),
         time_format=_normalize_time_format(get_default_value("time_format", TIME_FORMAT_12H)),
+        ui_control_visibility=_normalize_ui_control_visibility(
+            get_default_value("ui_control_visibility", UI_CONTROL_VISIBILITY_DEFAULTS)
+        ),
         workdir_path=get_default_value("workdir_path", files.get_abs_path_dockerized("usr/workdir")),
         workdir_show=get_default_value("workdir_show", True),
         workdir_max_depth=get_default_value("workdir_max_depth", 5),
@@ -512,6 +584,10 @@ def get_default_settings() -> Settings:
         workdir_max_folders=get_default_value("workdir_max_folders", 20),
         workdir_max_lines=get_default_value("workdir_max_lines", 250),
         workdir_gitignore=get_default_value("workdir_gitignore", gitignore),
+        file_browser_remember_last_directory=get_default_value(
+            "file_browser_remember_last_directory",
+            True,
+        ),
         rfc_auto_docker=get_default_value("rfc_auto_docker", True),
         rfc_url=get_default_value("rfc_url", "localhost"),
         rfc_password="",
@@ -573,18 +649,27 @@ def _apply_settings(previous: Settings | None, browser_timezone: str | None = No
     if _settings:
         _apply_timezone_setting(previous, browser_timezone)
 
-        from agent import AgentContext
+        from agent import Agent, AgentContext
         from initialize import initialize_agent
 
         for ctx in AgentContext.all():
-            profile = str(getattr(ctx.config, "profile", "") or _settings["agent_profile"])
-            config = initialize_agent(override_settings={"agent_profile": profile})
-            ctx.config = config  # reinitialize context config with new settings
-            # apply config to agents
+            profile = str(
+                getattr(ctx.config, "profile", "") or _settings["agent_profile"]
+            )
+            ctx.config = initialize_agent(override_settings={"agent_profile": profile})
             agent = ctx.agent0
             while agent:
-                agent.config = ctx.config
-                agent = agent.get_data(agent.DATA_NAME_SUBORDINATE)
+                agent_profile = str(
+                    getattr(getattr(agent, "config", None), "profile", "") or profile
+                )
+                agent.config = (
+                    ctx.config
+                    if agent is ctx.agent0 and agent_profile == profile
+                    else initialize_agent(
+                        override_settings={"agent_profile": agent_profile}
+                    )
+                )
+                agent = agent.get_data(Agent.DATA_NAME_SUBORDINATE)
 
         # update mcp settings if necessary
         if not previous or _settings["mcp_servers"] != previous["mcp_servers"]:
@@ -640,7 +725,7 @@ def _apply_settings(previous: Settings | None, browser_timezone: str | None = No
                 )
 
             task2 = defer.DeferredTask().start_task(
-                update_mcp_settings, config.mcp_servers
+                update_mcp_settings, _settings["mcp_servers"]
             )  # TODO overkill, replace with background task
 
         # update token in mcp server
