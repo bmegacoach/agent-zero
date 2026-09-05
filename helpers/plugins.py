@@ -45,6 +45,7 @@ _META_TARGET_RE = re.compile(
 
 
 type ToggleState = Literal["enabled", "disabled"]
+type CallerContext = Literal["ui", "agent", "api"]
 
 
 class PluginAssetFile(TypedDict):
@@ -120,7 +121,7 @@ class PluginUpdateInfo(BaseModel):
 
 def register_watchdogs():
 
-    def on_plugin_change(events: list[WatchItem]):
+    def on_plugin_change(events: list[WatchItem], frontend_reload: bool = True):
         plugin_names: list[str] = []
         for path, _event in events:
             path = path.replace("\\", "/")
@@ -131,7 +132,11 @@ def register_watchdogs():
                 plugin_names.append(plugin_name)
         print_style.PrintStyle.debug("Plugins watchdog triggered", plugin_names)
         python_change = any(path.endswith('.py') for path, _event in events)
-        after_plugin_change(plugin_names or None, python_change=python_change)
+        after_plugin_change(
+            plugin_names or None,
+            python_change=python_change,
+            frontend_reload=frontend_reload,
+        )
 
     relevant_patterns = ["**/extensions/**/*", TOGGLE_FILE_PATTERN, HOOKS_SCRIPT]
 
@@ -161,7 +166,7 @@ def register_watchdogs():
             *expand_patterns(f"*/{projects.PROJECT_META_DIR}/plugins/"),
             *expand_patterns(f"*/{projects.PROJECT_META_DIR}/agents/*/plugins/"),
         ],
-        handler=on_plugin_change,
+        handler=lambda events: on_plugin_change(events, frontend_reload=False),
     )
 
     # add watchdogs for plugin overrides in /agents/plugins and /usr/agents/plugins
@@ -172,16 +177,21 @@ def register_watchdogs():
             files.get_abs_path(subagents.USER_AGENTS_DIR),
         ],
         patterns=[*expand_patterns(f"*/plugins/*/")],
-        handler=on_plugin_change,
+        handler=lambda events: on_plugin_change(events, frontend_reload=False),
     )
 
 
 @extension.extensible
-def after_plugin_change(plugin_names: list[str] | None = None, python_change:bool=False):
+def after_plugin_change(
+    plugin_names: list[str] | None = None,
+    python_change: bool = False,
+    frontend_reload: bool = True,
+):
     clear_plugin_cache(plugin_names)
     if python_change:
         refresh_plugin_modules(plugin_names)
-    send_frontend_reload_notification(plugin_names)
+    if frontend_reload:
+        send_frontend_reload_notification(plugin_names)
 
 
 def refresh_plugin_modules(plugin_names: list[str] | None = None):
@@ -218,6 +228,17 @@ def get_plugin_roots(plugin_name: str = "") -> List[str]:
         files.get_abs_path(files.USER_DIR, files.PLUGINS_DIR, plugin_name),
         files.get_abs_path(files.PLUGINS_DIR, plugin_name),
     ]
+
+
+def get_plugin_name_from_path(path: str | Path) -> str:
+    """Return the plugin directory name for a path under a canonical plugin root."""
+    candidate = Path(path).absolute()
+    for root in get_plugin_roots():
+        try:
+            return candidate.relative_to(Path(root).absolute()).parts[0]
+        except (IndexError, ValueError):
+            continue
+    return ""
 
 
 def get_plugins_list():
@@ -464,6 +485,11 @@ def get_enabled_plugins(agent: Agent | None):
     active = []
 
     for plugin in plugins:
+        meta = get_plugin_meta(plugin)
+        if meta and meta.always_enabled:
+            active.append(plugin)
+            continue
+
         # plugins are toggled via .enabled / .disabled files
         # every plugin is on by default, unless disabled in usr dir
         enabled = True
@@ -535,6 +561,10 @@ def toggle_plugin(
     agent_profile: str = "",
     clear_overrides: bool = False,
 ):
+    meta = get_plugin_meta(plugin_name)
+    if meta and meta.always_enabled and not enabled:
+        raise ValueError(f'Plugin "{plugin_name}" is always enabled.')
+
     if clear_overrides:
         all_toggles = find_plugin_assets(
             TOGGLE_FILE_PATTERN,
@@ -561,7 +591,9 @@ def toggle_plugin(
         files.write_file(enabled_file, "")
     else:
         files.write_file(disabled_file, "")
-    after_plugin_change([plugin_name])
+    after_plugin_change(
+        [plugin_name], frontend_reload=not (project_name or agent_profile)
+    )
 
 
 @extension.extensible
@@ -570,6 +602,7 @@ def get_plugin_config(
     agent: Agent | None = None,
     project_name: str | None = None,
     agent_profile: str | None = None,
+    caller: CallerContext = "api",
 ):
 
     default_used = False
@@ -615,6 +648,7 @@ def get_plugin_config(
         agent=agent,
         project_name=project_name,
         agent_profile=agent_profile,
+        hook_context={"caller": caller},
     )
 
     return result
@@ -643,7 +677,11 @@ def get_default_plugin_config(plugin_name: str):
 
 @extension.extensible
 def save_plugin_config(
-    plugin_name: str, project_name: str, agent_profile: str, settings: dict
+    plugin_name: str,
+    project_name: str,
+    agent_profile: str,
+    settings: dict,
+    caller: CallerContext = "api",
 ):
     file_path = determine_plugin_asset_path(
         plugin_name, project_name, agent_profile, CONFIG_FILE_NAME
@@ -657,6 +695,7 @@ def save_plugin_config(
         project_name=project_name,
         agent_profile=agent_profile,
         settings=settings,
+        hook_context={"caller": caller},
     )
 
     # or do standard load
@@ -840,9 +879,9 @@ def send_frontend_reload_notification(plugin_names: list[str] | None = None):
             type=notification.NotificationType.INFO,
             priority=notification.NotificationPriority.NORMAL,
             title="Plugins with frontend extensions updated, page reload recommended",
-            message="""<button type="button" class="button confirm" onclick="window.location.reload()"><span class="icon material-symbols-outlined">refresh</span>Reload page</button>""",
+            message="""<div class="toast-action-row"><button type="button" class="button confirm" @click.stop="$store.notificationStore.dismissToastAndReload(toast.toastId)"><span class="icon material-symbols-outlined">refresh</span>Reload page</button></div>""",
             detail="",
-            display_time=display_time,
+            display_time=0,
             group="plugins_changed",
             id="plugins_frontend_reload",
         )

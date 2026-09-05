@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from helpers import ephemeral_images, media_artifacts
+from helpers import chat_media, media_artifacts
 
 try:
     from helpers.ws import NAMESPACE
@@ -57,8 +57,13 @@ HOST_BROWSER_PROFILE_MODE_KEY = getattr(
     "HOST_BROWSER_PROFILE_MODE_KEY",
     "host_browser_profile_mode",
 )
+HOST_BROWSER_SELECTION_KEY = getattr(
+    browser_config,
+    "HOST_BROWSER_SELECTION_KEY",
+    "host_browser_selection",
+)
 get_browser_config = browser_config.get_browser_config
-_LOCAL_PROVIDERS = {"ollama", "lm_studio"}
+_LOCAL_PROVIDERS = {"ollama", "lm_studio", "llama_cpp", "omlx", "vllm"}
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 _SENSITIVE_ACTIONS = {"content", "detail", "evaluate", "screenshot", "screenshot_file"}
 _KEY_ALIASES = {
@@ -78,7 +83,8 @@ _REQUIRED_API_NAMES_RE = re.compile(
     re.S,
 )
 _HOST_BROWSER_REMOTE_DEBUGGING_HELP = (
-    'For an already-open Chrome-family browser, open `chrome://inspect/#remote-debugging`, '
+    "For an already-open Chromium-family browser, open its inspect page, such as "
+    "`chrome://inspect/#remote-debugging` or `opera://inspect/#remote-debugging`, "
     'enable "Allow remote debugging for this browser instance", run `/browser host on`, '
     "and retry."
 )
@@ -97,6 +103,22 @@ _REMOTE_DEBUGGING_ERROR_TOKENS = (
     "localhost:9222",
     "blocks playwright remote debugging",
 )
+
+
+def _stable_host_browser_selection(selection: Any, metadata: Any) -> str:
+    selected = str(selection or "").strip()
+    if not selected or not isinstance(metadata, dict):
+        return selected
+    candidates = list(metadata.get("available_browsers") or [])
+    candidates.append(metadata)
+    for candidate in candidates:
+        if not isinstance(candidate, dict):
+            continue
+        endpoint = str(candidate.get("cdp_endpoint") or "").strip()
+        browser_id = str(candidate.get("id") or candidate.get("browser_id") or "").strip()
+        if endpoint == selected and browser_id:
+            return browser_id
+    return selected
 
 
 class ConnectorBrowserRuntime:
@@ -123,6 +145,7 @@ class ConnectorBrowserRuntime:
             "context_id": self.context_id,
             "action": action,
             "profile_mode": self._host_browser_profile_mode(),
+            "browser_selection": self._host_browser_selection(),
         }
 
         if action == "open":
@@ -272,6 +295,7 @@ class ConnectorBrowserRuntime:
         if not sid:
             statuses = host_browser_metadata_for_context(self.context_id)
             raise RuntimeError(self._host_browser_unavailable_message(statuses))
+        payload["browser_selection"] = self._host_browser_selection(sid)
 
         if self._needs_prepare(sid, payload):
             await self._send_browser_op(
@@ -283,6 +307,7 @@ class ConnectorBrowserRuntime:
                         "context_id": self.context_id,
                         "action": "ensure",
                         "profile_mode": self._host_browser_profile_mode(),
+                        "browser_selection": self._host_browser_selection(sid),
                     },
                 ),
             )
@@ -294,6 +319,20 @@ class ConnectorBrowserRuntime:
         config = get_browser_config(self.agent)
         mode = str(config.get(HOST_BROWSER_PROFILE_MODE_KEY) or "existing").strip().lower()
         return "agent" if mode == "agent" else "existing"
+
+    def _host_browser_selection(self, sid: str = "") -> str:
+        config = get_browser_config(self.agent)
+        selection = str(config.get(HOST_BROWSER_SELECTION_KEY) or "").strip()
+        if sid:
+            return _stable_host_browser_selection(
+                selection,
+                host_browser_metadata_for_sid(sid),
+            )
+        for metadata in host_browser_metadata_for_context(self.context_id):
+            stable = _stable_host_browser_selection(selection, metadata)
+            if stable != selection:
+                return stable
+        return selection
 
     def _with_content_helper(self, sid: str, payload: dict[str, Any]) -> dict[str, Any]:
         return self._with_browser_helpers(sid, payload)
@@ -451,12 +490,16 @@ class ConnectorBrowserRuntime:
             default=f"host-browser-{uuid.uuid4().hex}.jpg",
             default_extension=".jpg",
         )
+        mime = str(artifact.get("mime") or result.get("mime") or "image/jpeg")
         try:
-            ref = ephemeral_images.put_image(
+            saved = chat_media.save_image_base64(
                 context_id=self.context_id,
-                mime=str(artifact.get("mime") or result.get("mime") or "image/jpeg"),
                 data=data,
-                name=filename,
+                mime_type=mime,
+                category="screenshots",
+                source="browser",
+                preferred_name=filename,
+                max_bytes=MAX_ARTIFACT_SIZE_BYTES,
             )
         except Exception as exc:
             raise RuntimeError("Host browser artifact could not be decoded.") from exc
@@ -466,11 +509,14 @@ class ConnectorBrowserRuntime:
         materialized.pop("a0_path", None)
         materialized.pop("host_path", None)
         materialized.setdefault("context_id", self.context_id)
-        materialized["ephemeral"] = True
-        materialized["ephemeral_ref"] = ref
+        materialized["path"] = saved.path
+        materialized["a0_path"] = saved.a0_path
+        materialized["mime"] = saved.mime
+        materialized["ephemeral"] = False
+        materialized["chat_scoped"] = True
         materialized["vision_load"] = {
             "tool_name": "vision_load",
-            "tool_args": {"paths": [ref]},
+            "tool_args": {"paths": [saved.a0_path]},
         }
         return materialized
 
@@ -501,7 +547,10 @@ class ConnectorBrowserRuntime:
         if not message:
             message = "Host browser operation failed"
         normalized = message.lower()
-        if "chrome://inspect/#remote-debugging" in normalized:
+        if (
+            "chrome://inspect/#remote-debugging" in normalized
+            or "opera://inspect/#remote-debugging" in normalized
+        ):
             return _append_docker_browser_recovery(message)
         if any(token in normalized for token in _REMOTE_DEBUGGING_ERROR_TOKENS):
             return _append_docker_browser_recovery(

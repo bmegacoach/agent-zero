@@ -26,7 +26,7 @@ Refer to the [Choosing your LLMs](../setup/installation.md#installing-and-using-
 **7. How can I make Agent Zero retain memory between sessions?**
 Use **Settings -> Backup & Restore** and avoid mapping the entire `/a0` directory. See [How to update Agent Zero](../setup/installation.md#how-to-update-agent-zero).
 
-**8. My browser tool fails or says Playwright is missing. What now?**
+**8. My browser tool fails or says Chromium is missing. What now?**
 
 In normal Docker installs, the Browser already includes what it needs.
 
@@ -35,12 +35,13 @@ browser the first time it is needed. To install it ahead of time, run this from
 the project root after installing Python requirements:
 
 ```bash
-PLAYWRIGHT_BROWSERS_PATH=tmp/playwright playwright install chromium
+PLAYWRIGHT_BROWSERS_PATH=tmp/playwright patchright install chromium --no-shell
 ```
 
 If **Bring Your Own Browser** mode fails:
 
 - keep A0 CLI connected to the chat;
+- restart or reconnect A0 CLI after enabling remote debugging in a browser;
 - run `/browser status` in A0 CLI;
 - check that Browser settings still say **Bring Your Own Browser**;
 - check **Page content access** if page text or screenshots are blocked.
